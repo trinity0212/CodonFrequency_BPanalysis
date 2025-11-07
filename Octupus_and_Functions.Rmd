@@ -1,0 +1,358 @@
+---
+title: "Independent Project"
+author: "Trinity SHI"
+date: "November 5 2025"
+output:
+  html_document: default
+  pdf_document: default
+  word_document: default
+---
+Review
+
+In the previous project, we worked with the rentrez package to access publication data from PubMed. Along the way, we also reviewed statistical testing, function writing in R, custom ggplot legends, and data reshaping with tidyr.
+
+Key Tools and Concepts Covered:
+
+  rentrez functions:
+    -entrez_search() — search PubMed for articles
+    -entrez_db_summary() — view database-level information
+    -entrez_db() — list available NCBI databases
+  
+  Useful R functions:
+    -paste() for string building
+    -function() for creating custom R functions
+    -plot(), data.frame() for base data visualization and storage
+    
+  Data reshaping with tidyr:
+    -pivot_longer() to convert wide → long format
+    -The pipe operator %>% for cleaner, readable workflows
+  
+  Statistical Testing Workflow (Ordinal Data):
+    1) Normality Test: Shapiro–Wilk or KS Test
+    2) If p < 0.05, reject normality → data are not normally distributed
+    3) Check pairing: data here were not paired
+    4) Therefore, use Mann–Whitney U / Wilcoxon rank-sum or Kruskal–Wallis for group comparisons
+
+Day 1
+For this project, I want to explore DNA/RNA sequencing data. In BIMM143, we learned that gene expression counts (PC counts) reflect the number of mRNA molecules expressed per cell. I want to work with real transcriptomic data to explore this idea further.
+
+I chose to focus on the octopus, because octopuses are biologically fascinating — they show high neural complexity, adaptive camouflage, distributed nervous systems, and unique genomic features.
+
+The data I downloaded were public data from the article: Cephalopod sex determination and its ancient evolutionary origin by Gabrielle C.Coffing et al
+https://www.sciencedirect.com/science/article/pii/S0960982225000053?via%3Dihub#mmc2 
+
+I will try to follow their steps and analysis and do an biologic algorithm with the course: Coursera Bioinfomratics for Beginners by UCSD 
+
+```{r}
+
+library(tidyr)
+library(dplyr)
+library(ggplot2)
+
+metadata_oct <- "CCCGTGaacatcttgactcgttcctctctttcgttcaatctttccatcctgccctccacttctcctgtactgtctctgac
+acctctgtcccctttctcgacatttcggtcagcatcctccactccgcccttagcacctccatccactacaaacacacaga
+ctcacactcctatctcaacttctcctcctcccaccctagacacacaaaactttccatcccctattcccaattcctccgtc
+tacgcagactTTGTAGCgacagccatgactttgagactcagtctcaactcatggctcaccactttagcctgcgtggatat
+ccacccaccaccatccacaccgcccttgccagagcacgttctgtggaccgtgcatctgctctctcaaCCCGAACCCGCCC
+TGCCGTTTCCCgcctcccttttcccctcacctaccatcccACCACCCTACCCCTCCAACGCTCCATTCTCCGAGCTTTTC
+GGcgcctccagtccgacccctccacctcccacatcttccctaatcgacccctcccctccttcaaacgagcccacaaccta
+cgggacctcttggtccacagctttttccccaacccaacctcccaacctggctcgttcccctgctcccgcccacgctgccg
+cacttgcccttacctctccaacaccaccctcctcaccagcacccatcaccgaccctatcgcatcaccgactccttcacct
+gcacgtctaccaacatcatatattgcctctcctgctctctctgccaatccctgtacatcggacaaacggggcggcgcctg
+gccgaccgattcgcggaacacctccgagatatcaacgtcggcaatgacaccccggtgtcacgccacttccgttctgccgg
+ccactccttatgcacaggggccatccggactcccgtttgcgccgtgaacagggattaatcttctatcttcgctcctttgc
+gccacatgggctcaactcccctccactcttcatctaaccccctcctcctgtctctctcccccaccccccctcctaccacc
+catctctcccctcccccacctcctgctccgactcctacttctttgtacgtctcttcacctctcttcatacttctctccac
+tcccacttctcttcacccctactctttctctcctctctcttactctctctcactctcttctctcgtactcccccctctct
+cactcttactctctacactcttactctctacactcttactctcctaCTCTttcactcctctttctctcctctctcttact
+ctctctcactctcttctctcgtactccccctccccctctcccgtactcccccctctctcacccgtactcccccctctctc
+actcttactctctacactcttactctcctactctctacactcttactctcttactctctcacccttactctctcactctc
+ttcccctctctctcactctctttctcacccttactctctcactctcttcccctctctctcactctctttctcttcctttc
+ttcttcccccccatacccctcttccctctctctcactctctttctcttcctctctttctcttcctctctttctcccccca
+tacccaccttcccctctttctccccccatacccaccttccccctctctcaatcccccttccctctcttatacccaccctc
+tctcctctcttcctctcccctcccatacccatcttccccctctcttacatcgaccttccccttctccctcctcgtcaaca
+ctccctcataagctcatcccaccacaccccaacacactcctactctaccttcccactccaccccatccaattccttacac
+ccaccacccacccctacccacataccccaccctacccacatacccctacctctaccccacactccacccatgccttcccc
+acctcccaacaccctcacatcacaccacaccaatacccttgcatcacaccacgcacaccacaccaataccctcgcatcac
+accacgcacacactacaactgaccaactactttctccctttctcccttcccccattttcacactacatacgtcaagatca
+ccagcagtctacctcccacacacagcccctcgttcccgatcaccgttcgttatctccccctttcttagctctcctgaaat
+aagaatttctaacttccggtcagtcagccattgttatgatcggccattattatgattgaccgttgactgaacactattca
+attttttttctccgtgtttttctccttgtctccgtattctttctgttgaagagcgtagctcgaaacgtcaaagactttcc
+gtattcccgagcgtcatactaatatatacttttgttatttacaccacctgtcctcgtctgttgttattttttgtataatc
+tcccatatatatatatatatatatatatatatatatatatatatatatatatatatatatatatacgacgggcttcttgt
+ccgtctccgtctaccaaatccactcacaaggctttggtcggcccgaggctatagtagaagacacttgcccaaggtgtcac
+gcagtgggactgaacccggaaccatgtggctggtaagcaagctacttaccacacaacgaATTGACTGTAAACCAAAATGC
+AAACAATGGGGACGCAGCGGTGCAGGAGACTTATTGGTAAgcacaccatcggttgtcaagcgatgttggggggacaaaca
+cacacacacaaacatatacacacacatacatacatacataaatacatacatacatacatacatacatacatacatacata
+tatatatatatatatacttatatatatatatatatatatatacatatatatatatatatgggagaatatacaaaaaataa
+caacagacgaggacaggtggtgtaaataacaaaagtatatattagtatgacgctcgggaatacggaaagtctttgacgtt
+tcgagctacgctcttcaacagaaagaatacggagacaaggagaaaaacacggagaaaaaaaattgaatagtgttcagtaa
+aaaaggatgataaaggaggtttacaaaagtggaaaagttcaaaagatttttagacgtcgtggtatattgaagcgatttcc
+aatcagaagatgggtccagtgtaaatccgtgggtaggagaggtgcagccggagggtataaagttcagaatcaaacagtcc
+agatccagaaggaaagaaggtagaatccaaaaGTTGGTAGTGTGTGATGACaggagacaggattagctggtgcgaccacg
+tgagcgtgtattatatgtgggagaatatacaaaaaataacaacagacgaggacaggtggtgtaaataacaaaagtatata
+ttagtatgacgctcgggaatacggaaagtctttgacgtttcgagctacgctcttcaacagaaggaatacggagacaagga
+gaaaaacacggagaaaaaaaattgaatagtgttcagtaaaaaaggatgataaaggaggtttacaaaagtggaaaagttca
+aaagttttttagacgtcgtggtatattgaagcgatttccaatcagaagatgggtccagtgtaaatccgtgggtaggagag
+gtgcagccggagggtataaagttcagaatcaaacagtccaaatccagaaggaaagaaggtagaatccaaaagttggtagt
+gtgtgatgagaggagacaggattagctggtgcgaccacgtgagcgtgtattatatgtgggagaatatacaaaaaataaca
+acagacgaggacaggtggtgtaaataacaaaagtatatattagtatgacgctcgggaatacggaaagtctttgacgtttc
+gagctacgctcttcaacagaaagaatacggagacaaggagaaaaacacggagaaaaaaaattgaatagtgttcagtaaaa"
+
+uppercase_oct <- toupper(metadata_oct)
+
+
+number_of_seq <- function(pattern, seq_sequence)
+  {
+    increment <- 0
+    pat_len <- nchar(pattern)
+    seq_len <- nchar(seq_sequence)
+    for (i in 1:(seq_len - pat_len + 1))
+    {
+      if ( substr(seq_sequence, i, i + pat_len -1 ) == pattern )
+      {
+        increment <- increment + 1
+      }
+    }
+    return (increment)
+}
+
+```
+Description of number_of_seq:
+It takes in two inputs: the query sequence and the sample sequence. The function increments the count each time it finds a match of the query within the sample. This can be useful for determining which subsequences appear most frequently, such as identifying common codons or stop codons. In general, it helps reveal which codons are used most often in a given sequence.
+
+Line by line notes for number_of_seq in R:
+1. number_of_seq is the function name to call the function, function(pattern, str_sequence) takes 2 inputs. 
+2. initialize the local variable increment
+3. length of the pattern, nchar() return the number of characters in a string
+4. length of sequence
+5. R uses 1-based indexing, start with 1 instead of 0. i is still the index, 1:(str_len - pat_len+1) is the last valid STARTING position
+    Ex: If seq_len = 8 and pat_len = 3: Possible starting positions: 1 to (8 - 3 + 1) = 6 
+6. substr(input sequence, start, stop) thus substr(seq_sequence, i, i + pat_len -1 ) means start at index i in seq-sequence, then stop at i + pat_len -1     which produces a substring the same length as the pattern.
+7. if match found then increment by 1 
+
+```{r}
+frequency_map <- function(int_k, text)
+  {
+    freq <- list()
+    n <- nchar(text)
+    for (i in 1:(n - int_k + 1))
+    {
+      Pattern <- substr(text, i, i + int_k - 1)
+      if (!(Pattern %in% names(freq)))
+      {
+        freq[[Pattern]] <- 1
+      }
+      else{
+        freq[[Pattern]] <- freq[[Pattern]] + 1
+      }
+      
+    }
+    return(freq)
+}
+
+freq_of_codon <- frequency_map(int_k = 3, uppercase_oct)
+df_freq <- data_frame(codon = names(freq_of_codon), value = unlist(freq_of_codon)) #unlist() -> convert a list into a row/vector/array
+df_freq
+
+most_freq <- df_freq$codon[which.max(df_freq$value)]
+```
+Description of frequency map: 
+This function takes two inputs: an integer k and a sample sequence text. It examines every substring of length k within the sequence and records how many times each substring appears. The results are stored in freq, which acts as a frequency map (or dictionary), where each unique substring of length k is a key and its count is the corresponding value. This is useful in determining which subsequences appear the most frequent, similar to number_of_seq but more useful. 
+
+Line by line notes for frequency_map in R:
+1. You can not do {} in R for blank list, you must call the function list()
+2. R can NOT create substring using [] you must call the function substr(WHICH TAKES 3 INPUTS)!!!
+3. return must have ()
+4. We are minusing 1 in the pattern because R is 1 based indexing.
+5. When assigning values in a map, must use DOUBLE [[]]
+
+Day 2
+Continue learning the course... as well as exploring different packages related to bioinformatics. 
+Today I discovered seqinr, so I want to learn that and review my statistic analysis skills. 
+
+```{r}
+better_freqeunt_words <- function(Text, k)
+{
+  frequent_pattern <- character(0) #Array of Strings of length 0
+  freq_Map <- frequency_map(k, Text)
+  max <- max(unlist(freq_Map))
+  for (pat in names(freq_Map)) # all patterns in frequent_map -> Not scanning sequence. Searching inside new map to find patterns with maximum count.
+  {
+    if ( freq_Map[[pat]] == max)
+    {
+      frequent_pattern <- c(frequent_pattern, pat)
+    }
+  }
+  return(frequent_pattern)
+}
+
+```
+Description of better_frequent_words:
+This function takes two inputs: a DNA/RNA sequence (Text) and an integer k that represents the length of the subsequences (k-mers) we are interested in. It first builds a frequency map of all k-length substrings in the sequence (using frequency_map()), then finds the maximum count, and finally collects all k-mers that appear that many times. It returns these “most frequent” k-mers as a character vector. This function is very useful when you want to detect repeating motifs in a sequence, or find overrepresented codons. 
+
+Line by line notes for frequency_map in R:
+1. When you want to create a character/string array, you used character(x), x represents the length of the array
+2. Line 131, at this point we are not scanning the original DNA sequence anymore. Earlier, we already built a frequency map (freq_Map) that tells us       how many times each k-mer appears. Now we just need to look through that map to find which patterns have the maximum count. 
+3. c() is a SUPER useful function, it allows you to append objects to your array, establish rules for your array, and etc. Very useful. 
+
+
+```{r}
+reverse_complementary <- function(text)
+{
+  chars <-strsplit(text, "")[[1]]
+  rev <- rev(chars)
+  
+  complements <- c( A ="T", T = "A", G = "C", C = "G") #the rule
+  chars <- complements[chars] #insert the sequence and follow the rule
+  
+  return(paste(chars, collapse = ""))
+}
+
+```
+Description of reverse_complementary:
+This function takes a DNA sequence as input and returns its reverse complement. It first split and reverse: it breaks the sequence into individual bases and reverses the order. Then complement: it applies the DNA base-pairing rules (A ↔ T, C ↔ G) to each base.Lastly rebuild: it pastes the complemented bases back together into a single string and returns it. This is useful because many DNA analyses need to look at the sequence on the opposite strand, and the reverse complement represents that opposite strand in 5′→3′ direction.
+
+Line by line notes for reverse_complementary:
+1. The function strsplit(text, where to split), takes in 2 inputs: the text to be split and where to split the text. strsplit() always returns a        list, even if you give it just one string. That’s why we do [[1]] — we’re pulling out the first (and only) element of that list, which is the          character vector we actually want.
+2. rev() function will reverses a vector
+3. c() function allows you to establish the biological rule, complements is stored as a vector 
+4. R looks at each character in chars and uses the names in complements to look up its complement, complement[char]. There is NO need to use [[]]          because [[]] is used to pulling object from a LIST
+5. collapse = "", collapses the separated characters into 1 single string. 
+
+```{r}
+pattern_start_indx <- function(text, query)
+{
+  #we want to first create a list of values to store the index
+  index_array <- integer(0)
+  #then we can store the length of each input as a ref
+  t_len <- nchar(text)
+  q_len <- nchar(query)
+  #loop through every pattern in the text
+  for ( i in 1: (t_len - q_len + 1))
+  {
+    #when its a starting position we want to add that index to the list
+    if (substr(text, i , i + q_len - 1 ) == query)
+    {
+      index_array <- c(index_array, i)
+    }
+  }
+  return(index_array)
+}
+
+```
+Description of pattern_start_indx: 
+This function takes a DNA/RNA sequence (text) and a shorter query string (query), scans through the sequence, and returns an integer vector of all positions where the query begins. In other words, it tells you every starting index in the sequence where that exact pattern occurs. This is useful for finding motif locations, checking whether a codon appears multiple times, or seeing whether occurrences are clustered along the sequence.
+
+Line by line notes of pattern_start_indx:
+1. integer(x) similar to character(x) creates an integer vector with x length
+
+_______________________________________________________________________________________________________________________________________________________
+
+I will begin a small project to test my understanding of functions and statistic from this week.
+
+Brainstorming: 
+Where do specific codons occur along the sequence? Are they clustered together or distributed more evenly? If they are clustered, what could that indicate? Does the spacing between codons have any biological meaning? 
+
+```{r}
+#Using better_frequent_words to brainstorm which codon to check distance and location
+better_freqeunt_words(uppercase_oct, 3)
+```
+
+By using the better_frequent_words, and looking at the freq_of_codon table it seems like the codons CTC, TCC, CCC occur the most in the random sequence in this octupus. They each represent the amino acid: Leucine, Serine, Proline.
+
+As a result, I will investigate whether these codons are (1) simply frequent overall, or (2) actually clustered in specific regions of the sequence.
+
+Alternative Hypothesis: 
+At least one of the three codons has a spacing distribution that is different from the others. That is, at least one codon is more tightly or more sparsely spaced along the sequence.
+
+Null Hypothesis:
+The spacing distributions of the three codons CTC, TCC, and CCC are the same.
+
+Dependent Variable:
+Spacing distribution
+
+Independent Variable: 
+CTC, TCC, CCC
+
+Lets first starts by creating some helper functions and  storing some variables.
+```{r}
+CTC_positions <-pattern_start_indx(uppercase_oct, "CTC")
+TCC_positions <-pattern_start_indx(uppercase_oct, "TCC")
+CCC_positions <-pattern_start_indx(uppercase_oct, "CCC")
+
+#I need a helper method to help find the distance between the positions of each codon
+codon_distance <- function(position_vector)
+{
+  if(length(position_vector) <= 1 )
+  {
+    return(integer(0))
+  }else{
+    return(diff(position_vector))
+  }
+}
+
+CTC_distance <- codon_distance(CTC_positions)
+TCC_distance <- codon_distance(TCC_positions)
+CCC_distance <- codon_distance(CCC_positions)
+
+#Now I need to combine them into a data table or frame
+
+df <- data_frame(distance = c(CTC_distance, TCC_distance, CCC_distance), 
+    codon = factor(c( #factor() -> tells R, this column is a category, not just random text
+    rep("CTC", length(CTC_distance)), #rep() means -> create a row/vector called "CTC" that has the exact same inputs as the length of CTC_distance
+    rep("TCC", length(TCC_distance)),
+    rep("CCC", length(CCC_distance))
+  ))
+)
+
+#quick peek
+df
+
+plot_1 <- ggplot(df, aes(x = codon, y = distance)) + theme_classic() + geom_violin() + labs(title = "Spacing between consecutive occurrences by codon", x = "Codon", y = "Distance (bp)")
+
+plot_2 <- plot + coord_cartesian(ylim = c(0, 50))
+
+plot_1
+plot_2
+```
+Now that we’ve put the distances into one long table, we can pick an appropriate statistical test to see if the spacing is different across the three codons (CTC, TCC, CCC).
+
+Plot 1 (full-scale violin plot) shows that most spacing values are very close to 0, but a few very large distances stretch the y-axis, making the main pattern hard to see. To improve interpretability, I created a second plot using coord_cartesian(ylim = c(0, 50)) to zoom in on the 0–50 bp range.
+
+In the zoomed plot, the spacing for CCC and CTC is tightly concentrated around ~3–4 base pairs, suggesting these two codons tend to reappear after a short gap. In contrast, TCC shows a more spread-out distribution within the same range, indicating that TCC does not reoccur at such a consistent short distance.
+
+This is a “difference between 3 groups” question, but our data (distances along a DNA sequence) are: positive, ordinal, unpaired, and the group sizes are different. So instead of a one-way ANOVA (which wants normal data), we can use the Kruskal–Wallis test, which is the nonparametric version of “compare 3+ groups.”
+```{r}
+ks_test <- kruskal.test(distance ~ codon, data = df)
+ks_test
+```
+The Kruskal–Wallis test showed a statistically significant difference in spacing among the three codons CTC, TCC, and CCC. Because the p-value is far below the 0.05 significance level, I reject the null hypothesis that all three codons share the same spacing distribution. This means that at least one of the codons is positioned along the sequence in a different way (either more tightly clustered or more spread out) compared to the others.
+
+Since the overall test is significant, the next step would be to run pairwise Mann–Whitney tests to see which codons differ from each other.
+```{r}
+mw_test<- pairwise.wilcox.test( x = df$distance, g = df$codon, p.adjust.method = "holm")
+# x <- what I'm comparing
+# g <- groups/categtories
+mw_test
+```
+In Project 1 I used the Bonferroni correction to control for Type I error (incorrectly rejecting a true null). Bonferroni is very safe, but it is also quite conservative, which can reduce power — especially when the number of pairwise comparisons is small.
+
+Conclusion: 
+The pairwise Holm-adjusted Wilcoxon tests showed that all three codons differ in their spacing patterns. The strongest differences were between TCC and the other two codons, suggesting that TCC is positioned very differently along the sequence. The comparison between CTC and CCC was also significant, but this effect was smaller. This likely indicates that TCC is either more locally clustered or more consistently spaced in this sequence, while CTC and CCC have more similar spacing to each other. The visual pattern of plot_2 supports the statistical results from the Kruskal–Wallis and pairwise Wilcoxon tests, which found that TCC has a different spacing distribution from the other two. 
+
+Biologically this could imply that in this random octopus sequence, serine coding TCC is not clustered in the same tight way as leucine (CTC) and proline (CCC), suggesting leucine/proline appear in a more locally repetitive pattern while serine is more context based. 
+
+Hopefully, this small analysis can shed some light on how serine-encoding codons (such as TCC) may be locally enriched in octopus sequences, and suggest that some regions could favor serine more than others.
+
+Citations:
+1. Octupus sequence data: 
+Gabrielle C. Coffing, Silas Tittes, Scott T. Small, Jeremea O. Songco-Casey, Denise M. Piscopo, Judit R. Pungor, Adam C. Miller, Cristopher M. Niell, Andrew D. Kern,
+Cephalopod sex determination and its ancient evolutionary origin,
+Current Biology,
+Volume 35, Issue 4,
+2025,
+Pages 931-939.e4,
+ISSN 0960-9822,
+https://doi.org/10.1016/j.cub.2025.01.005.
+
